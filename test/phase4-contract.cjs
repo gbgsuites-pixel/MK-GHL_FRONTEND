@@ -96,3 +96,10 @@ assert.match(clientPage, /Connect your Mary Kay InTouch account/);
 assert.match(read('src/services/api.js'), /export function authHeaders/);
 assert.match(read('vercel.json'), /\/app/);
 console.log('ghl_app_contract_tests=PASS');
+
+// Live progress of the client's own sync on the GHL page.
+const livePage = read('src/ghl/ClientSyncPage.jsx');
+assert.match(livePage, /export function LiveSyncCard/);
+assert.match(livePage, /Remaining/);
+assert.match(livePage, /status\.live/);
+console.log('ghl_live_progress_contract_tests=PASS');
