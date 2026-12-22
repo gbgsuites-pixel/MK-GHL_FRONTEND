@@ -83,3 +83,16 @@ const clientHealth = read('src/utils/clientHealth.js');
 assert.match(clientHealth, /MK_LOGIN_REJECTED/);
 const detailPanelLogin = read('src/components/clients/ClientDetailPanel.jsx');
 assert.match(detailPanelLogin, /credentialsRequest/);
+
+// GHL app: /app opens the Mary Kay Sync page, signed in through GHL.
+const mainEntry = read('src/main.jsx');
+assert.match(mainEntry, /GhlAppRoot/);
+const ghlApi = read('src/ghl/appApi.js');
+assert.match(ghlApi, /REQUEST_USER_DATA/);
+assert.match(ghlApi, /\/api\/app\/session/);
+const clientPage = read('src/ghl/ClientSyncPage.jsx');
+assert.match(clientPage, /Sync Now/);
+assert.match(clientPage, /Connect your Mary Kay InTouch account/);
+assert.match(read('src/services/api.js'), /export function authHeaders/);
+assert.match(read('vercel.json'), /\/app/);
+console.log('ghl_app_contract_tests=PASS');

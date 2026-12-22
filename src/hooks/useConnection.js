@@ -41,9 +41,9 @@ function getConnectionError(error, backendUrl) {
  * Hook: manages API key and backend URL with localStorage persistence.
  * Provides connect function to load clients.
  */
-export function useConnection() {
+export function useConnection({ initialApiKey = '' } = {}) {
   const [apiKey, setApiKey] = useState(
-    () => DEFAULT_API_KEY
+    () => initialApiKey || DEFAULT_API_KEY
   );
   const [backendUrl, setBackendUrlState] = useState(getInitialBackendUrl);
   const [clients, setClients] = useState([]);
