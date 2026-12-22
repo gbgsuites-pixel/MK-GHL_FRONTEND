@@ -168,6 +168,76 @@ function LoginForm({ api, mode, onSaved }) {
   );
 }
 
+function ProgressBar({ percentage, indeterminate }) {
+  return (
+    <div style={{ height: 10, background: C.brandSoft, borderRadius: 999, overflow: 'hidden', position: 'relative' }}
+      role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={indeterminate ? undefined : percentage}>
+      <div style={{
+        height: '100%',
+        width: indeterminate ? '35%' : `${Math.max(2, percentage)}%`,
+        background: C.brand,
+        borderRadius: 999,
+        transition: 'width 0.6s ease',
+        animation: indeterminate ? 'mkSlide 1.4s ease-in-out infinite' : 'none',
+      }} />
+      <style>{'@keyframes mkSlide { 0% { margin-left: -35%; } 100% { margin-left: 100%; } }'}</style>
+    </div>
+  );
+}
+
+export function LiveSyncCard({ live }) {
+  const n = (v) => Number(v || 0).toLocaleString();
+  const steps = { waiting: 0, fetching: 1, preparing: 2, sending: 2 };
+  const step = steps[live.stage] ?? 0;
+  let title = 'Sync in progress';
+  let line = '';
+  if (live.stage === 'waiting') {
+    title = 'Waiting for your turn';
+    line = live.accountsTotal > 1
+      ? `The sync is running for all accounts (${n(live.accountsDone)} of ${n(live.accountsTotal)} done). Yours starts automatically.`
+      : 'Your sync starts in a moment.';
+  } else if (live.stage === 'fetching') {
+    line = 'Step 1 of 2: Reading your consultants and customers from Mary Kay InTouch. This takes a few minutes.';
+  } else if (live.stage === 'preparing') {
+    line = `Step 2 of 2: Found ${n(live.total)} contacts. Getting ready to add them to your CRM…`;
+  } else {
+    line = `Step 2 of 2: Adding your contacts to your CRM. ${n(live.done)} of ${n(live.total)} done.`;
+  }
+  const showCounts = live.stage === 'sending' || live.stage === 'preparing';
+  return (
+    <section style={{ ...card, borderColor: C.brand }} aria-labelledby="live-title" aria-live="polite">
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
+        <h2 id="live-title" style={{ ...h2, margin: 0 }}>{title}</h2>
+        {live.stage === 'sending' && <span style={{ fontSize: 22, fontWeight: 700, color: C.brand }}>{live.percentage}%</span>}
+      </div>
+      <p style={{ fontSize: 14, margin: '0 0 12px' }}>{line}</p>
+      <ProgressBar percentage={live.percentage || 0} indeterminate={live.stage !== 'sending'} />
+      {step > 0 && (
+        <ol style={{ display: 'flex', gap: 16, listStyle: 'none', padding: 0, margin: '12px 0 0', fontSize: 12, flexWrap: 'wrap' }}>
+          <li style={{ color: step > 1 ? C.good : C.brand, fontWeight: 600 }}>{step > 1 ? '✓' : '●'} Read from Mary Kay</li>
+          <li style={{ color: step === 2 ? C.brand : C.quiet, fontWeight: step === 2 ? 600 : 400 }}>{step === 2 ? '●' : '○'} Add to your CRM</li>
+        </ol>
+      )}
+      {showCounts && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 12, marginTop: 16 }}>
+          <Stat label="Total contacts" value={n(live.total)} />
+          <Stat label="Done" value={n(live.done)} />
+          <Stat label="Remaining" value={n(live.remaining)} />
+          <Stat label="Added or updated" value={n(live.synced)} tone="good" />
+          <Stat label="Skipped (no change)" value={n(live.skipped)} />
+          <Stat label="Could not add" value={n(live.failed)} tone={live.failed ? 'bad' : undefined} />
+        </div>
+      )}
+      {showCounts && live.found && (live.found.consultants || live.found.customers) ? (
+        <p style={{ fontSize: 12, color: C.quiet, margin: '12px 0 0' }}>
+          From InTouch: {n(live.found.consultants)} consultants and {n(live.found.customers)} customers.
+        </p>
+      ) : null}
+      {live.startedAt && <p style={{ fontSize: 12, color: C.quiet, margin: '8px 0 0' }}>Started at {formatTime(live.startedAt)}. This page updates by itself.</p>}
+    </section>
+  );
+}
+
 function SyncNowCard({ status, onSyncNow, busy, error }) {
   const sync = status.syncNow || {};
   const canSync = status.connection === 'connected' && sync.state === 'idle' && !sync.availableAt && !busy;
@@ -175,7 +245,7 @@ function SyncNowCard({ status, onSyncNow, busy, error }) {
   if (sync.state === 'queued') {
     line = sync.position > 1 ? `You're #${sync.position} in line. Your sync starts soon.` : 'Your sync starts next.';
   } else if (sync.state === 'running') {
-    line = 'Syncing now… This usually takes a few minutes.';
+    line = status.live ? 'Syncing now. Follow the progress above.' : 'Syncing now… This usually takes a few minutes.';
   } else if (sync.availableAt) {
     line = `${sync.lastResult === 'completed' ? `Done at ${formatTime(sync.lastRequestedAt)}. ` : ''}Sync Now is available again at ${formatTime(sync.availableAt)}.`;
   }
@@ -359,19 +429,20 @@ export default function ClientSyncPage({ api, onSessionExpired }) {
     loadStatus().then((s) => { if (s && s.connection !== 'not_connected') loadDetails(); });
   }, [loadStatus, loadDetails]);
 
-  // Refresh often while a sync is waiting or running, otherwise every minute.
+  // Refresh every few seconds while a sync is waiting or running (Sync Now or
+  // nightly), otherwise every minute.
   const syncState = status?.syncNow?.state;
-  const previousState = useRef(syncState);
+  const active = syncState === 'queued' || syncState === 'running' || Boolean(status?.live);
+  const wasActive = useRef(active);
   useEffect(() => {
-    const ms = syncState === 'queued' || syncState === 'running' ? 8000 : 60000;
-    const timer = setInterval(loadStatus, ms);
+    const timer = setInterval(loadStatus, active ? 3000 : 60000);
     return () => clearInterval(timer);
-  }, [syncState, loadStatus]);
+  }, [active, loadStatus]);
   useEffect(() => {
     // A sync just finished: reload history and problems.
-    if (previousState.current && previousState.current !== 'idle' && syncState === 'idle') loadDetails();
-    previousState.current = syncState;
-  }, [syncState, loadDetails]);
+    if (wasActive.current && !active) loadDetails();
+    wasActive.current = active;
+  }, [active, loadDetails]);
 
   const handleSyncNow = async () => {
     setSyncBusy(true);
@@ -437,6 +508,8 @@ export default function ClientSyncPage({ api, onSessionExpired }) {
         {showLogin && (status.appInstalled || connection === 'login_failed') && (
           <LoginForm api={{ saveLogin: (n, p) => withSession(() => api.saveLogin(n, p)) }} mode={connection === 'login_failed' ? 'update' : 'connect'} onSaved={handleLoginSaved} />
         )}
+
+        {status.live && <LiveSyncCard live={status.live} />}
 
         {connection !== 'not_connected' && (
           <>
