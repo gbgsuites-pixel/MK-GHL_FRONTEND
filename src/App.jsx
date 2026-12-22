@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 
 // ── Hooks ──
 import { useConnection } from './hooks/useConnection';
@@ -44,7 +44,9 @@ import LogsTab from './components/logs/LogsTab';
  * Root application component.
  * Thin wiring layer that composes hooks and passes props to tab components.
  */
-export default function App() {
+export default function App({ ghlAdminToken = '' }) {
+  // Opened inside GHL (GBG Design Company): signed in through GHL, no key.
+  const ghlMode = Boolean(ghlAdminToken);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [exportingClientNum, setExportingClientNum] = useState(null);
   const [clientActionId, setClientActionId] = useState(null);
@@ -52,7 +54,7 @@ export default function App() {
   // so the outcome is visible without opening the Logs tab.
   const [clientNotice, setClientNotice] = useState(null);
 
-  const connection = useConnection();
+  const connection = useConnection({ initialApiKey: ghlMode ? `Bearer ${ghlAdminToken}` : '' });
   const sync = useSync(connection.backendUrl, connection.apiKey);
   const logs = useLogs(connection.backendUrl, connection.apiKey);
 
@@ -96,6 +98,14 @@ export default function App() {
       logs.loadLogs();
     });
   }, [connection, schedule, logs]);
+
+  // Inside GHL there is no key to type: connect as soon as the page opens.
+  const autoConnected = useRef(false);
+  useEffect(() => {
+    if (!ghlMode || autoConnected.current) return;
+    autoConnected.current = true;
+    handleConnect();
+  }, [ghlMode, handleConnect]);
 
   const handleSyncAll = useCallback(async () => {
     try {
@@ -368,6 +378,13 @@ export default function App() {
       <TabNav activeTab={activeTab} onTabChange={setActiveTab} />
 
       <div style={contentStyle}>
+        {ghlMode ? (
+          connection.connectionError ? (
+            <div role="alert" style={{ marginBottom: '16px', padding: '10px 14px', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fca5a5', color: '#991b1b', fontSize: '13px' }}>
+              {connection.connectionError}
+            </div>
+          ) : null
+        ) : (
         <ConnectionBar
           backendUrl={connection.backendUrl}
           setBackendUrl={connection.setBackendUrl}
@@ -377,6 +394,7 @@ export default function App() {
           connectionError={connection.connectionError}
           onConnect={handleConnect}
         />
+        )}
 
         {activeTab === 'dashboard' && (
           <DashboardTab

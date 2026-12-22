@@ -25,6 +25,13 @@ function responseErrorMessage(data, res) {
   return '';
 }
 
+// Inside GHL the admin view signs in with a GHL app session instead of the
+// access key; such keys are passed as "Bearer <token>".
+export function authHeaders(apiKey) {
+  const key = String(apiKey || "");
+  return key.startsWith("Bearer ") ? { Authorization: key } : { "x-api-key": key };
+}
+
 // ── REST API ──
 
 /**
@@ -44,7 +51,7 @@ export async function apiCall(baseUrl, apiKey, path, options = {}) {
 
   const url = `${normalizedBaseUrl}${path}`;
   const headers = {
-    'x-api-key': apiKey,
+    ...authHeaders(apiKey),
     ...(options.headers || {}),
   };
   let res;
@@ -65,7 +72,9 @@ export async function apiCall(baseUrl, apiKey, path, options = {}) {
 
   if (!res.ok) {
     if (res.status === 401) {
-      throw new Error('Invalid API key. Please check your credentials.');
+      throw new Error(String(apiKey || '').startsWith('Bearer ')
+        ? 'Your GHL session expired. Reload the page.'
+        : 'Invalid API key. Please check your credentials.');
     }
 
     const message =
@@ -205,7 +214,7 @@ export const validateManagedClient = (baseUrl, apiKey, id) =>
  */
 export async function downloadCsv(baseUrl, apiKey, consultantNum, clientName) {
   const url = `${cleanBaseUrl(baseUrl)}${ENDPOINTS.exportCsv(consultantNum)}`;
-  const res = await fetch(url, { headers: { 'x-api-key': apiKey } });
+  const res = await fetch(url, { headers: authHeaders(apiKey) });
 
   if (!res.ok) {
     const contentType = res.headers.get('content-type') || '';
