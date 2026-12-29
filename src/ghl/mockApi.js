@@ -1,5 +1,5 @@
 /**
- * Sample data for previewing the Mary Kay Sync page locally
+ * Sample data for previewing the InTouch Sync page locally
  * (`npm run dev`, then /app?mock=connected | login_failed | not_connected | queued | syncing | waiting).
  * Only used in development builds.
  */

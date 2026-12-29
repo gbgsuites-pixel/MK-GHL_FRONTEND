@@ -8,7 +8,7 @@ import { BACKEND_URL } from '../constants/config';
 /**
  * Entry for /app, opened as a custom menu page inside GHL.
  * Signs in through GHL, then shows the admin dashboard (GBG Design Company)
- * or the client's Mary Kay Sync page.
+ * or the client's InTouch Sync page.
  */
 export default function GhlAppRoot() {
   const mockView = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('mock') : null;
@@ -48,10 +48,10 @@ export default function GhlAppRoot() {
   }, [signIn, mockView]);
 
   if (state.phase === 'signing_in') {
-    return <CenteredMessage title="Mary Kay Sync" text="Loading your account…" />;
+    return <CenteredMessage title="InTouch Sync" text="Loading your account…" />;
   }
   if (state.phase === 'error') {
-    return <CenteredMessage title="Mary Kay Sync" text={state.message} />;
+    return <CenteredMessage title="InTouch Sync" text={state.message} />;
   }
   if (state.view === 'admin') {
     return <App key={state.token} ghlAdminToken={state.token} />;
