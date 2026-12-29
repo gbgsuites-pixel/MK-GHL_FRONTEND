@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
- * The Mary Kay Sync page a client sees inside their GHL account:
+ * The InTouch Sync page a client sees inside their GHL account:
  * connection status, Mary Kay login form, last sync, Sync Now, problems and
  * sync history. Written for non-technical users: no error codes.
  */
@@ -470,7 +470,7 @@ export default function ClientSyncPage({ api, onSessionExpired }) {
       <div style={page}>
         <div style={wrap}>
           <Header />
-          {loadError ? <Notice tone="bad" title="Mary Kay Sync could not load">{loadError}</Notice> : <p>Loading…</p>}
+          {loadError ? <Notice tone="bad" title="InTouch Sync could not load">{loadError}</Notice> : <p>Loading…</p>}
         </div>
       </div>
     );
@@ -491,7 +491,7 @@ export default function ClientSyncPage({ api, onSessionExpired }) {
           </Notice>
         )}
         {connection === 'not_connected' && !status.appInstalled && (
-          <Notice tone="warn" title="Mary Kay Sync is not fully set up in your account">
+          <Notice tone="warn" title="InTouch Sync is not fully set up in your account">
             Please contact GBG support so we can finish the setup.
           </Notice>
         )}
@@ -499,7 +499,7 @@ export default function ClientSyncPage({ api, onSessionExpired }) {
           <Notice tone="warn" title="Syncing is paused">Your contacts are not updating right now. Contact GBG support to turn it back on.</Notice>
         )}
         {connection === 'disconnected' && (
-          <Notice tone="warn" title="Mary Kay Sync was disconnected">Contact GBG support to reconnect your account.</Notice>
+          <Notice tone="warn" title="InTouch Sync was disconnected">Contact GBG support to reconnect your account.</Notice>
         )}
         {connection === 'needs_attention' && (
           <Notice tone="warn" title="Your account needs attention">Our team has been notified. Contact GBG support if this does not clear up within a day.</Notice>
@@ -530,7 +530,7 @@ function Header({ connection, account }) {
   return (
     <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
       <div>
-        <h1 style={{ fontSize: 22, fontWeight: 700, color: C.ink, margin: 0 }}>Mary Kay Sync</h1>
+        <h1 style={{ fontSize: 22, fontWeight: 700, color: C.ink, margin: 0 }}>InTouch Sync</h1>
         <p style={{ fontSize: 13, color: C.quiet, margin: '4px 0 0' }}>
           {account ? `Consultant ${account.consultantNum}` : 'Your Mary Kay InTouch contacts, in your CRM'}
         </p>

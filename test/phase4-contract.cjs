@@ -84,7 +84,7 @@ assert.match(clientHealth, /MK_LOGIN_REJECTED/);
 const detailPanelLogin = read('src/components/clients/ClientDetailPanel.jsx');
 assert.match(detailPanelLogin, /credentialsRequest/);
 
-// GHL app: /app opens the Mary Kay Sync page, signed in through GHL.
+// GHL app: /app opens the InTouch Sync page, signed in through GHL.
 const mainEntry = read('src/main.jsx');
 assert.match(mainEntry, /GhlAppRoot/);
 const ghlApi = read('src/ghl/appApi.js');

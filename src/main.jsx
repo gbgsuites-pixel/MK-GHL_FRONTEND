@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import GhlAppRoot from './ghl/GhlAppRoot';
 
-// /app is the Mary Kay Sync page opened inside GHL (custom menu page).
+// /app is the InTouch Sync page opened inside GHL (custom menu page).
 // Every other path is the standalone admin dashboard with the access key.
 const isGhlApp = /^\/app(\/|$)/.test(window.location.pathname);
 

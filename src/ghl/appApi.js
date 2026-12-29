@@ -1,5 +1,5 @@
 /**
- * GHL app: sign-in through GHL and calls to the Mary Kay Sync page API.
+ * GHL app: sign-in through GHL and calls to the InTouch Sync page API.
  */
 
 /**
@@ -11,7 +11,7 @@
 export function requestGhlUserData(timeoutMs = 10000) {
   return new Promise((resolve, reject) => {
     if (typeof window === 'undefined' || window.parent === window) {
-      const error = new Error('Open Mary Kay Sync from the menu inside your account.');
+      const error = new Error('Open InTouch Sync from the menu inside your account.');
       error.code = 'NOT_IN_GHL';
       reject(error);
       return;
@@ -47,7 +47,7 @@ async function request(baseUrl, path, { method = 'GET', body, token } = {}) {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch (cause) {
-    const error = new Error('We could not reach Mary Kay Sync. Check your internet connection and reload.');
+    const error = new Error('We could not reach InTouch Sync. Check your internet connection and reload.');
     error.code = 'NETWORK';
     error.cause = cause;
     throw error;
